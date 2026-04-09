@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum FlavorCode {
+  CLASICA
+  VINA
+  PISTACHO
+  LOTUS
+}
+
+model ProductFlavor {
+  id          String            @id @default(cuid())
+  code        FlavorCode        @unique
+  name        String            @unique
+  unitLabel   String            @default("porciones")
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  productions DailyProduction[]
+  sales       DailySales[]
+}
+
+model DailyProduction {
+  id              String        @id @default(cuid())
+  date            DateTime
+  flavorId        String
+  producedUnits   Int
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  flavor          ProductFlavor @relation(fields: [flavorId], references: [id], onDelete: Cascade)
+
+  @@unique([date, flavorId])
+  @@index([date])
+}
+
+model DailySales {
+  id              String          @id @default(cuid())
+  date            DateTime
+  flavorId        String
+  soldUnits       Int
+  portionsSold    Int             @default(0)
+  wholeCakesSold  Int             @default(0)
+  unitPrice       Decimal         @db.Decimal(10, 2)
+  totalRevenue    Decimal         @db.Decimal(10, 2)
+  sourceReportId  String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  flavor          ProductFlavor   @relation(fields: [flavorId], references: [id], onDelete: Cascade)
+  sourceReport    UploadedReport? @relation(fields: [sourceReportId], references: [id], onDelete: SetNull)
+
+  @@unique([date, flavorId])
+  @@index([date])
+}
+
+model UploadedReport {
+  id           String       @id @default(cuid())
+  originalName String
+  reportDate   DateTime
+  rowCount     Int
+  uploadedAt   DateTime     @default(now())
+  sales        DailySales[]
+
+  @@index([reportDate])
+}
